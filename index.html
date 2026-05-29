@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>John Platform | منصة جون للاستثمار</title>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-auth-compat.js"></script>
+    
+    <style>
+        :root {
+            --primary-color: #007bff;
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --text-color: #ffffff;
+            --accent-color: #28a745;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 450px;
+            background-color: var(--card-bg);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+
+        p {
+            color: #aaa;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+            text-align: right;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #333;
+            background-color: #2a2a2a;
+            color: #fff;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background-color: var(--primary-color);
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        .vip-status {
+            margin-top: 20px;
+            padding: 10px;
+            background-color: #2a2a2a;
+            border-radius: 8px;
+            border-left: 4px solid var(--accent-color);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>John Platform</h1>
+        <p>مرحباً بك في منصة جون للاستثمار والمهام الرقمية</p>
+        
+        <div id="auth-section">
+            <div class="form-group">
+                <label>البريد الإلكتروني:</label>
+                <input type="email" id="email" placeholder="اسم المستخدم أو الإيميل">
+            </div>
+            <div class="form-group">
+                <label>كلمة المرور:</label>
+                <input type="password" id="password" placeholder="كلمة المرور">
+            </div>
+            <button onclick="login()">تسجيل الدخول</button>
+            <button onclick="register()" style="background-color: #333; margin-top: 5px;">إنشاء حساب جديد</button>
+        </div>
+
+        <div id="main-section" style="display: none;">
+            <h3>أهلاً بك في لوحة التحكم</h3>
+            <div class="vip-status">
+                <span>المستوى الحالي: </span><strong id="user-vip">VIP 0</strong>
+            </div>
+            <button onclick="logout()" style="background-color: #dc3545; margin-top: 20px;">تسجيل الخروج</button>
+        </div>
+    </div>
+
+    <script>
+        // إعدادات اتصال Firebase الخاصة بمشروعك
+        const firebaseConfig = {
+            apiKey: "AIzaSyA...", 
+            authDomain: "john-platform.firebaseapp.com",
+            projectId: "john-platform",
+            storageBucket: "john-platform.appspot.com",
+            messagingSenderId: "123456789",
+            appId: "1:12345:web:abcde"
+        };
+
+        // تهيئة الـ Firebase
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        // دالة تسجيل الدخول
+        function login() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            auth.signInWithEmailAndPassword(email, password)
+                .then((userCredential) => {
+                    showDashboard(userCredential.user);
+                })
+                .catch((error) => {
+                    alert("خطأ في تسجيل الدخول: " + error.message);
+                });
+        }
+
+        // دالة إنشاء حساب مبرمجة لترتبط بـ VIP وعقد الإحالة الخاص بالمنصة
+        function register() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            auth.createUserWithEmailAndPassword(email, password)
+                .then((userCredential) => {
+                    // إنشاء مستند مخصص للمستثمر في قاعدة البيانات لقراءة مستويات الـ VIP والأرباح
+                    db.collection("users").doc(userCredential.user.uid).set({
+                        email: email,
+                        vipLevel: 0,
+                        balance: 0,
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                    }).then(() => {
+                        showDashboard(userCredential.user);
+                    });
+                })
+                .catch((error) => {
+                    alert("خطأ في إنشاء الحساب: " + error.message);
+                });
+        }
+
+        // إظهار لوحة التحكم بعد التحقق
+        function showDashboard(user) {
+            document.getElementById('auth-section').style.display = 'none';
+            document.getElementById('main-section').style.display = 'block';
+            
+            // جلب بيانات الـ VIP والأرباح للمستخدم من Firebase Firestore
+            db.collection("users").doc(user.uid).get().then((doc) => {
+                if (doc.exists) {
+                    document.getElementById('user-vip').innerText = "VIP " + doc.data().vipLevel;
+                }
+            });
+        }
+
+        // تسجيل الخروج
+        function logout() {
+            auth.signOut().then(() => {
+                document.getElementById('auth-section').style.display = 'block';
+                document.getElementById('main-section').style.display = 'none';
+            });
+        }
+
+        // مراقبة حالة المستخدم عند فتح المنصة
+        auth.onAuthStateChanged((user) => {
+            if (user) {
+                showDashboard(user);
+            }
+        });
+    </script>
+</body>
+</html>
